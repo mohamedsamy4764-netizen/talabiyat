@@ -2,95 +2,183 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f766e">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171d1a" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>موفّر الطلبيات</title>
 <style>
+/* ===== الألوان والمقاسات (نظام واحد للبرنامج كله) ===== */
 :root{
-  --bg:#f5f6f3;--card:#fff;--ink:#1c2420;--mute:#69736e;--line:#e2e6e3;
-  --pri:#0f766e;--pri-d:#0b5c56;--pri-bg:#e7f4f2;
-  --good:#167a3e;--good-bg:#e6f5eb;--warn:#8a5a00;--warn-bg:#fdf4dc;--bad:#b42318;--bad-bg:#fdecea;
-  --r:12px;
+  --bg:#f5f6f3;--card:#fff;--sub:#f8f9f7;--hover:#f1f4f2;--field:#fff;--ink:#1c2420;--mute:#56605b;--line:#dfe4e0;--line-2:#c6cec9;
+  --pri:#0f766e;--pri-d:#0b5c56;--pri-bg:#e4f3f1;--on-pri:#fff;
+  --good:#146c37;--good-bg:#e3f4e8;--warn:#7d5200;--warn-bg:#fcf2d6;--bad:#b42318;--bad-bg:#fdeceb;
+  --star:#c58a00;--shadow:0 20px 50px rgba(0,0,0,.18);
+  --r:12px;--wrap:1280px;--tap:40px;--tap-sm:36px;
 }
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1311;--card:#161c19;--sub:#1b2320;--hover:#202925;--field:#111714;--ink:#e5ebe7;--mute:#a7b2ac;--line:#2b3430;--line-2:#3b4641;
+    --pri:#14857c;--pri-d:#0f6e66;--pri-bg:#12302c;--on-pri:#fff;
+    --good:#6fd394;--good-bg:#12301f;--warn:#f1c35d;--warn-bg:#33280e;--bad:#ff8f86;--bad-bg:#3a1714;
+    --star:#f1c35d;--shadow:0 20px 50px rgba(0,0,0,.6);
+  }
+}
+@media (pointer:coarse){ :root{--tap:44px;--tap-sm:44px} }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Geeza Pro","Noto Sans Arabic",system-ui,sans-serif;font-size:15px;line-height:1.6}
-header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header h1{margin:0;font-size:20px}
+.wrap{max-width:var(--wrap);margin-inline:auto;padding-inline:22px}
+.ic{width:1.15em;height:1.15em;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.ic.fill{fill:currentColor;stroke:none}
+.star{color:var(--star)}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* الهيدر */
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:10px;padding-block:12px}
+header h1{margin:0;font-size:20px;display:flex;align-items:center;gap:8px}
+header h1 img{width:28px;height:28px}
 header .sub{color:var(--mute);font-size:13px}
 header .spacer{flex:1}
-nav{display:flex;gap:6px;padding:12px 22px 0;flex-wrap:wrap}
-nav button{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:10px 10px 0 0;font:inherit;cursor:pointer;color:var(--mute);border-bottom:none}
-nav button.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px 0 var(--pri)}
-nav .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--pri-bg);color:var(--pri);font-size:12px;margin-left:6px;font-weight:700}
-nav .cnt{color:var(--mute);font-weight:400;font-size:12px;margin-right:4px}
-main{padding:0 22px 40px}
+.menu-wrap{position:relative}
+.menu{position:absolute;top:calc(100% + 6px);left:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:230px;z-index:40;display:none}
+.menu.on{display:block}
+.menu button{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;padding:10px 12px;font:inherit;color:var(--ink);border-radius:8px;cursor:pointer;min-height:var(--tap);text-align:right}
+.menu button:hover,.menu button:focus-visible{background:var(--hover)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+
+/* التنبيهات (سطر صغير فوق التبويبات) */
+#banners:empty{display:none}
+#banners{padding-top:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;min-height:var(--tap-sm)}
+.chip.remind{border-color:transparent;background:var(--pri-bg);color:var(--pri-d)}
+.chip.warn{border-color:transparent;background:var(--warn-bg);color:var(--warn)}
+@media (prefers-color-scheme: dark){.chip.remind{color:#7fd6cc}}
+
+/* التبويبات */
+nav.wrap{display:flex;gap:6px;padding-top:12px}
+nav button{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:10px 10px 0 0;font:inherit;cursor:pointer;color:var(--mute);border-bottom:none;display:inline-flex;align-items:center;gap:8px;min-height:var(--tap)}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px 0 var(--pri)}
+nav .cnt{color:var(--mute);font-weight:400;font-size:12px}
+nav .short{display:none}
+main.wrap{padding-bottom:40px}
 section{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 var(--r) var(--r) var(--r);padding:20px}
 section.on{display:block}
 h2{font-size:17px;margin:0 0 4px}
+h3{font-size:15px}
 .hint{color:var(--mute);font-size:13px;margin:0 0 14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
-.btn:hover{border-color:#c9d0cc;background:#fafbfa}
-.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+
+/* الزراير والخانات */
+.btn{border:1px solid var(--line-2);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:9px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none;min-height:var(--tap)}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
 .btn.pri:hover{background:var(--pri-d)}
-.btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}
-.btn.sm{padding:4px 10px;font-size:13px}
+.btn.wa{background:#167a3e;border-color:#167a3e;color:#fff}
+.btn.sm{padding:4px 11px;font-size:13px;min-height:var(--tap-sm)}
+.btn.icon{padding:0;width:var(--tap-sm);min-width:var(--tap-sm)}
 .btn.danger{color:var(--bad)}
 .btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--hover)}
 .btn:disabled{opacity:.5;cursor:default}
-input[type=text],input[type=number],input[type=password],input[type=tel],textarea,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;color:var(--ink);max-width:100%}
+input[type=text],input[type=number],input[type=password],input[type=tel],input[type=search],textarea,select{font:inherit;border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;background:var(--field);color:var(--ink);max-width:100%;min-height:var(--tap-sm)}
 textarea{width:100%;min-height:110px;resize:vertical}
-input:focus,textarea:focus,select:focus{outline:2px solid var(--pri-bg);border-color:var(--pri)}
+input:focus,textarea:focus,select:focus{outline:3px solid var(--pri-bg);border-color:var(--pri)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri)}
+
+/* الجداول */
 table{border-collapse:collapse;width:100%}
 th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:right;vertical-align:middle}
-th{font-size:13px;color:var(--mute);font-weight:600;background:#fafbfa;position:sticky;top:0;z-index:1}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--sub);position:sticky;top:0;z-index:1}
 .tablewrap{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:10px}
-.empty{padding:30px;text-align:center;color:var(--mute)}
+.empty{padding:30px 16px;text-align:center;color:var(--mute)}
+.empty .btn{margin-top:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.box{border:1px dashed #cdd5d1;border-radius:10px;padding:14px}
-.box h3{margin:0 0 8px;font-size:15px}
+.box{border:1px dashed var(--line-2);border-radius:10px;padding:14px}
+.box h3{margin:0 0 8px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:14px}
-.card{border:1px solid var(--line);border-radius:10px;padding:14px}
-.card.fav{border-color:#e0b23c;box-shadow:inset 0 3px 0 #e0b23c}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card)}
+.card.fav{border-color:var(--star);box-shadow:inset 0 3px 0 var(--star)}
 .card .nm{font-weight:700;font-size:16px}
 .card .meta{color:var(--mute);font-size:13px;margin:4px 0 10px}
 .cell{cursor:pointer;min-width:120px}
-.cell:hover{background:#f3f6f4}
+.cell:hover{background:var(--hover)}
 .price{font-weight:700;font-variant-numeric:tabular-nums}
-.mname{display:block;font-size:12px;color:var(--mute);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.unit{display:block;font-size:11px;color:var(--mute)}
+.mname{display:block;font-size:12.5px;color:var(--mute);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unit{display:block;font-size:12px;color:var(--mute)}
 .best{background:var(--good-bg)}
 .best .price{color:var(--good)}
 .chosen{outline:2px solid var(--pri);outline-offset:-2px}
-.maybe{box-shadow:inset 3px 0 0 #e0b23c}
-.na{color:#b8bfbb}
+.maybe{box-shadow:inset 3px 0 0 var(--star)}
+.na{color:var(--mute)}
 .up{color:var(--bad);font-size:12px;font-weight:700}
 .down{color:var(--good);font-size:12px;font-weight:700}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;font-weight:600;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:1px 8px;border-radius:20px;font-weight:600;white-space:nowrap;background:var(--sub);color:var(--mute)}
 .tag.warn{background:var(--warn-bg);color:var(--warn)}
 .tag.bad{background:var(--bad-bg);color:var(--bad)}
 .tag.good{background:var(--good-bg);color:var(--good)}
 .tag.man{background:var(--pri-bg);color:var(--pri)}
-.filters button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}
-.filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media (prefers-color-scheme: dark){.tag.man{color:#7fd6cc}}
+.filters button{border:1px solid var(--line-2);background:var(--card);color:var(--ink);border-radius:20px;padding:4px 14px;font:inherit;font-size:13px;cursor:pointer;min-height:var(--tap-sm)}
+.filters button.on,.filters button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .summary{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 16px}
 .stat{border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:150px}
 .stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .stat span{color:var(--mute);font-size:13px}
 .alert{border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:14px}
 .alert.warn{background:var(--warn-bg);color:var(--warn)}
+.alert.info{background:var(--pri-bg);color:var(--ink)}
 .order{border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
-.order .oh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;background:#fafbfa;border-bottom:1px solid var(--line)}
+.order .oh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;background:var(--sub);border-bottom:1px solid var(--line)}
 .order .oh h3{margin:0;font-size:16px}
 .order .tot{font-weight:700;color:var(--pri)}
 .order table th{position:static}
-.order tfoot td{font-weight:700;background:#fafbfa}
-.modal-bg{position:fixed;inset:0;background:rgba(20,28,24,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 14px;overflow:auto}
+.order tfoot td{font-weight:700;background:var(--sub)}
+
+/* ملخص المراجعة فوق المقارنة */
+.review-sum{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.review-sum .pill{display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:6px 12px;font-size:14px;border:0;font:inherit;cursor:pointer;min-height:var(--tap-sm)}
+
+/* الترحيب */
+.onboard{border:1px solid var(--line);background:var(--sub);border-radius:var(--r);padding:16px 18px;margin-bottom:18px}
+.onboard h2{font-size:18px}
+.steps{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.steps li{display:flex;align-items:center;gap:10px}
+.steps .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line-2);font-size:13px;font-weight:700;color:var(--mute);flex:none}
+.steps li.done .dot{background:var(--good);border-color:var(--good);color:var(--card)}
+.steps li.done span{color:var(--mute);text-decoration:line-through}
+
+/* إضافة سريعة */
+.quick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.quick input[type=text]{flex:1;min-width:200px}
+.quick .qty{width:96px}
+.sugg{font-size:12px;color:var(--pri)}
+
+/* كروت المقارنة للموبايل */
+.ccards{display:grid;gap:10px}
+.ccard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.ccard .ch{padding:10px 12px;display:flex;gap:8px;align-items:flex-start}
+.ccard .ch b{flex:1;font-size:15px}
+.ccard .bestline{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--good-bg);border-block:1px solid var(--line);width:100%;border-inline:0;font:inherit;color:var(--ink);text-align:right;cursor:pointer}
+.ccard .bestline .price{font-size:20px;color:var(--good)}
+.ccard .opt{display:flex;align-items:center;gap:10px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);width:100%;background:none;font:inherit;color:var(--ink);text-align:right;cursor:pointer;min-height:var(--tap)}
+.ccard .opt:last-of-type{border-bottom:0}
+.ccard .opt.chosen{outline:none;box-shadow:inset 3px 0 0 var(--pri)}
+.ccard .opt .who{flex:1;min-width:0}
+.ccard .opt .mname{max-width:none}
+.ccard .cf{padding:8px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;background:var(--sub)}
+.ccard .cf select{flex:1}
+
+/* النوافذ */
+.modal-bg{position:fixed;inset:0;background:rgba(10,16,13,.5);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 14px;overflow:auto}
 .modal-bg.on{display:flex}
-.modal{background:#fff;border-radius:14px;max-width:900px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
-.modal h3{margin:0 0 10px}
+.modal{background:var(--card);color:var(--ink);border-radius:14px;max-width:900px;width:100%;padding:20px;box-shadow:var(--shadow)}
+.modal h3{margin:0 0 10px;font-size:17px}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0}
 .form label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
 .form label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
@@ -100,124 +188,180 @@ th{font-size:13px;color:var(--mute);font-weight:600;background:#fafbfa;position:
 .preview .selN{background:var(--pri-bg)}
 .preview .selP{background:var(--good-bg)}
 .preview .selQ{background:var(--warn-bg)}
-.preview .selC{background:#eef0fb}
+.preview .selC{background:var(--hover)}
 .preview .hdr td{font-weight:700;color:var(--mute)}
 .picklist{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
-.pick{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}
-.pick:hover{background:var(--pri-bg)}
+.pick{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;font:inherit;color:var(--ink);text-align:right;min-height:var(--tap)}
+.pick:hover,.pick:focus-visible{background:var(--pri-bg)}
 .pick.cur{background:var(--good-bg)}
 .pick small{color:var(--mute)}
 .progress{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:14px 0}
 .progress div{height:100%;background:var(--pri);width:0;transition:width .3s}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .thumbs img{height:90px;border-radius:8px;border:1px solid var(--line)}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
-.qty{width:80px}
+.qty{width:84px}
 .sname{width:100%;min-width:200px}
 .code{width:110px}
 .right{margin-right:auto}
 .hide{display:none!important}
+.show-m{display:none}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
 @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+
+/* ===== الموبايل ===== */
 @media(max-width:640px){
-  body{font-size:14px}
-  header{padding:10px 12px}
+  :root{--tap:44px;--tap-sm:44px}
+  body{font-size:15px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .wrap{padding-inline:10px}
+  header .wrap{padding-block:8px}
   header h1{font-size:18px}
   header .sub{display:none}
-  header .spacer{display:none}
-  nav{padding:8px 8px 0;gap:4px}
-  nav button{padding:7px 9px;font-size:13px;flex:1}
-  nav .num{display:none}
-  main{padding:0 8px 30px}
-  section{padding:12px;border-radius:0 0 var(--r) var(--r)}
+  /* التبويبات بتبقى شريط تحت الشاشة زي الأبلكيشنات */
+  nav.wrap{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;display:grid;grid-template-columns:repeat(5,1fr);max-width:none}
+  nav button{flex-direction:column;gap:2px;border:0;border-radius:10px;padding:6px 2px;font-size:12px;min-height:56px;background:none}
+  nav button .ic{width:22px;height:22px}
+  nav button[aria-selected=true]{box-shadow:none;color:var(--pri);background:var(--pri-bg)}
+  nav .long,nav .cnt{display:none}
+  nav .short{display:inline}
+  main.wrap{padding-top:10px}
+  section{padding:12px;border-radius:var(--r)}
   .modal-bg{padding:10px 6px}
   .modal{padding:14px}
   .sname{min-width:140px}
   .code{width:80px}
-  .cell{min-width:96px}
   th,td{padding:6px 7px}
   .stat{min-width:calc(50% - 6px);padding:8px 10px}
-  #banners{padding:8px 8px 0!important}
-  .banner span{float:none!important;display:flex!important;margin-top:6px}
   .col-sup{display:none}
   .order .oh .right{margin-right:0}
+  .hide-m{display:none!important}
+  .show-m{display:inline}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 @media print{
-  header,nav,.noprint,.btn,.filters,.alert{display:none!important}
+  header,nav,#banners,.noprint,.btn,.filters,.alert{display:none!important}
   section{display:none!important;border:none;padding:0}
   section.printme{display:block!important}
   .order{break-inside:avoid;border:1px solid #999}
-  body{background:#fff}
+  body{background:#fff;color:#000;padding:0}
   .order.skip,.summary{display:none}
 }
 </style>
 </head>
 <body>
+<!-- أيقونات (خطية بسيطة) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.5M4.5 12h.5M4.5 18h.5"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10l1.5-5h13L20 10M4 10h16M5 10v9h14v-9M10 19v-5h4v5"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-7"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11l2-8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5a2 2 0 012-2h12v15H7a2 2 0 00-2 2zM5 20a2 2 0 002 1h12v-3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 013-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 01-3 3H4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.8l-5.4 2.8 1.1-6-4.5-4.2 6.1-.8z"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5V9h14v8h-2M8 14h8v7H8z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5M16 4.6a3.5 3.5 0 010 6.8M18 15c1.6.6 2.7 2.2 3 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8 8 8 0 00-6.3 3M4 4v4h4M12 8v4l3 2"/></symbol>
+</svg>
 
 <header>
-  <div>
-    <h1>موفّر الطلبيات</h1>
-    <div class="sub">قارن أسعار الموردين واطلب كل صنف من أرخص مورد — شغال من غير إنترنت</div>
+  <div class="wrap">
+    <div>
+      <h1><img src="icon.svg" alt="">موفّر الطلبيات</h1>
+      <div class="sub">قارن أسعار الموردين واطلب كل صنف من أرخص مورد — شغال من غير إنترنت</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn sm" id="btnSettings" aria-label="الإعدادات" title="الإعدادات"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="hide-m">الإعدادات</span></button>
+    <div class="menu-wrap">
+      <button class="btn sm icon" id="btnMore" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" title="المزيد" aria-label="المزيد"><svg class="ic fill" aria-hidden="true"><use href="#i-more"/></svg></button>
+      <div class="menu" id="moreMenu" role="menu" aria-label="المزيد">
+        <button role="menuitem" id="btnBackup"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>حفظ نسخة احتياطية</button>
+        <button role="menuitem" id="btnRestore"><svg class="ic" aria-hidden="true"><use href="#i-restore"/></svg>استرجاع نسخة</button>
+        <hr>
+        <button role="menuitem" id="btnDemo"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>جرّب ببيانات تجريبية</button>
+      </div>
+    </div>
+    <input type="file" id="fileRestore" accept=".json" hidden>
   </div>
-  <div class="spacer"></div>
-  <button class="btn sm" id="btnSettings">⚙ الإعدادات</button>
-  <button class="btn sm" id="btnDemo">جرّب ببيانات تجريبية</button>
-  <button class="btn sm" id="btnBackup">حفظ نسخة احتياطية</button>
-  <button class="btn sm" id="btnRestore">استرجاع نسخة</button>
-  <input type="file" id="fileRestore" accept=".json" hidden>
 </header>
 
-<nav id="tabs">
-  <button data-t="short" class="on"><span class="num">1</span>النواقص<span class="cnt" id="cShort"></span></button>
-  <button data-t="sup"><span class="num">2</span>الموردين<span class="cnt" id="cSup"></span></button>
-  <button data-t="cmp"><span class="num">3</span>المقارنة</button>
-  <button data-t="ord"><span class="num">4</span>الطلبيات</button>
-  <button data-t="hist"><span class="num">📒</span>السجل والفواتير<span class="cnt" id="cHist"></span></button>
+<div id="banners" class="wrap" role="region" aria-label="تنبيهات"></div>
+
+<nav id="tabs" class="wrap" role="tablist" aria-label="أقسام البرنامج">
+  <button role="tab" id="tab-short" data-t="short" aria-controls="s-short" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span class="long">النواقص</span><span class="short">النواقص</span><span class="cnt" id="cShort"></span></button>
+  <button role="tab" id="tab-sup" data-t="sup" aria-controls="s-sup" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-store"/></svg><span class="long">الموردين</span><span class="short">الموردين</span><span class="cnt" id="cSup"></span></button>
+  <button role="tab" id="tab-cmp" data-t="cmp" aria-controls="s-cmp" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-compare"/></svg><span class="long">المقارنة</span><span class="short">المقارنة</span></button>
+  <button role="tab" id="tab-ord" data-t="ord" aria-controls="s-ord" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg><span class="long">الطلبيات</span><span class="short">الطلبيات</span></button>
+  <button role="tab" id="tab-hist" data-t="hist" aria-controls="s-hist" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span class="long">السجل والفواتير</span><span class="short">السجل</span><span class="cnt" id="cHist"></span></button>
 </nav>
 
-<div id="banners" style="padding:10px 22px 0"></div>
-<main>
+<main class="wrap">
 <!-- ============ النواقص ============ -->
-<section id="s-short" class="on">
+<section id="s-short" class="on" role="tabpanel" aria-labelledby="tab-short">
+  <div id="onboard"></div>
   <h2>قائمة النواقص</h2>
-  <p class="hint">ارفع شيت إكسل أو CSV، أو <b>صوّر الورقة</b>، أو الصق الأصناف — كل صنف في سطر، ولو عايز تكتب الكمية اكتبها بعد شَرطة: <b>زيت عافية 1 لتر - 10</b></p>
+  <p class="hint">صوّر الورقة، أو ارفع شيت إكسل، أو اكتب الأصناف. لو عايز تكتب الكمية اكتبها بعد شَرطة: <b>زيت عافية 1 لتر - 10</b></p>
   <div class="grid2">
     <div class="box">
-      <h3>من ملف أو صورة</h3>
+      <h3>من صورة أو ملف</h3>
       <div class="row">
-        <button class="btn pri" id="btnShortFile">اختار ملف أو صورة</button>
-        <button class="btn" id="btnShortCam">📷 صوّر الورقة</button>
+        <button class="btn pri" id="btnShortCam"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>صوّر الورقة</button>
+        <button class="btn" id="btnShortFile"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>اختار ملف أو صورة</button>
         <input type="file" id="fileShort" accept=".xlsx,.xlsm,.csv,.txt,.tsv,image/*" multiple hidden>
         <input type="file" id="camShort" accept="image/*" capture="environment" hidden>
       </div>
       <p class="hint" style="margin:10px 0 0">ينفع تختار كذا صورة مرة واحدة (لو الورقة صفحتين مثلًا).</p>
     </div>
     <div class="box">
-      <h3>لصق / كتابة</h3>
+      <h3><label for="taShort">لصق أو كتابة كذا صنف</label></h3>
       <textarea id="taShort" placeholder="سكر 1 كيلو - 20&#10;شاي 250 جم - 15&#10;عصير جهينة كرتونة 24 - 3"></textarea>
       <div class="row" style="margin-top:8px">
-        <button class="btn pri" id="btnShortPaste">إضافة للقائمة</button>
-        <span class="hint" style="margin:0">ينفع كمان تلصق أعمدة من إكسل (الصنف والكمية والكود)</span>
+        <button class="btn pri" id="btnShortPaste"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>إضافة للقائمة</button>
+        <span class="hint" style="margin:0">ينفع تلصق أعمدة من إكسل (الصنف والكمية والكود)</span>
       </div>
     </div>
   </div>
   <div class="row" style="margin:18px 0 10px">
-    <b id="shortTitle">الأصناف</b>
-    <button class="btn sm" id="btnAddRow">+ صنف</button>
-    <button class="btn sm danger right" id="btnClearShort">مسح القائمة</button>
+    <h3 id="shortTitle" style="margin:0">الأصناف</h3>
+    <button class="btn sm danger ghost right" id="btnClearShort"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>مسح القائمة</button>
   </div>
+  <form class="quick" id="quickAdd" autocomplete="off">
+    <label class="sr" for="qaName">اسم الصنف</label>
+    <input type="text" id="qaName" list="dlItems" placeholder="اكتب صنف... (البرنامج هيكمّل الاسم)">
+    <label class="sr" for="qaQty">الكمية</label>
+    <input type="number" id="qaQty" class="qty" min="0" step="any" placeholder="الكمية">
+    <button class="btn pri" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>ضيف</button>
+    <span class="sugg" id="qaHint" aria-live="polite"></span>
+  </form>
+  <datalist id="dlItems"></datalist>
   <div class="tablewrap"><table id="tblShort"></table></div>
 </section>
 
 <!-- ============ الموردين ============ -->
-<section id="s-sup">
+<section id="s-sup" role="tabpanel" aria-labelledby="tab-sup">
   <h2>قوائم أسعار الموردين</h2>
-  <p class="hint">ضيف قائمة أسعار كل مورد (إكسل أو CSV أو صورة أو لصق). القوائم بتفضل محفوظة، ولما المورد يبعتلك قائمة جديدة اضغط «تحديث» — والبرنامج هيقولك إيه اللي غلي وإيه اللي رخص.</p>
+  <p class="hint">ضيف قائمة أسعار كل مورد (صورة أو إكسل أو لصق). القوائم بتفضل محفوظة، ولما المورد يبعتلك قائمة جديدة اضغط «تحديث» — والبرنامج هيقولك إيه اللي غلي وإيه اللي رخص.</p>
   <div class="row">
-    <button class="btn pri" id="btnSupFile">+ مورد من ملف أو صورة</button>
-    <button class="btn" id="btnSupCam">📷 صوّر قائمة أسعار</button>
-    <button class="btn" id="btnSupPaste">+ مورد بلصق</button>
-    <button class="btn right" id="btnSupDir">👥 بيانات الموردين وأرقامهم</button>
+    <button class="btn pri" id="btnSupCam"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>صوّر قائمة أسعار</button>
+    <button class="btn" id="btnSupFile"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>مورد من ملف أو صورة</button>
+    <button class="btn" id="btnSupPaste"><svg class="ic" aria-hidden="true"><use href="#i-paste"/></svg>مورد بلصق</button>
+    <button class="btn ghost right" id="btnSupDir"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>بيانات الموردين وأرقامهم</button>
     <input type="file" id="fileSup" accept=".xlsx,.xlsm,.csv,.txt,.tsv,image/*" multiple hidden>
     <input type="file" id="camSup" accept="image/*" capture="environment" hidden>
   </div>
@@ -225,55 +369,61 @@ th{font-size:13px;color:var(--mute);font-weight:600;background:#fafbfa;position:
 </section>
 
 <!-- ============ المقارنة ============ -->
-<section id="s-cmp">
+<section id="s-cmp" role="tabpanel" aria-labelledby="tab-cmp">
   <h2>مقارنة الأسعار</h2>
-  <p class="hint" style="margin:0">الأخضر = أرخص سعر · الإطار = المورد اللي البرنامج اختاره (بعد حساب التوصيل والحد الأدنى والمورد المفضّل) · الخط الأصفر = محتاج تراجع. اضغط على أي خانة عشان تختار الصنف الصح بنفسك — والبرنامج هيفتكر اختيارك.</p>
-  <div class="row filters noprint" style="margin:12px 0" id="cmpFilters">
-    <button data-f="all" class="on">الكل</button>
-    <button data-f="maybe">محتاج مراجعة</button>
-    <button data-f="none">مش موجود عند حد</button>
-    <span class="right" style="font-size:13px;color:var(--mute)">بحث: <input type="text" id="cmpSearch" style="width:170px;padding:4px 8px"></span>
+  <p class="hint hide-m" style="margin:0">الأخضر = أرخص سعر · الإطار = المورد اللي البرنامج اختاره (بعد حساب التوصيل والحد الأدنى والمورد المفضّل) · الخط الأصفر = محتاج تراجع. اضغط على أي سعر عشان تختار الصنف الصح بنفسك.</p>
+  <div id="cmpSummary"></div>
+  <div class="row filters noprint" style="margin:12px 0" id="cmpFilters" role="group" aria-label="فلتر">
+    <button data-f="all" class="on" aria-pressed="true">الكل</button>
+    <button data-f="maybe" aria-pressed="false">محتاج مراجعة</button>
+    <button data-f="none" aria-pressed="false">مش موجود عند حد</button>
+    <label class="right" style="font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px">بحث <input type="search" id="cmpSearch" style="width:170px;padding:4px 8px"></label>
   </div>
-  <div class="tablewrap"><table id="tblCmp"></table></div>
+  <div id="cmpBody"><div class="tablewrap"><table id="tblCmp"></table></div></div>
 </section>
 
 <!-- ============ الطلبيات ============ -->
-<section id="s-ord">
+<section id="s-ord" role="tabpanel" aria-labelledby="tab-ord">
   <div class="row">
     <div>
       <h2>الطلبيات</h2>
       <p class="hint" style="margin:0">طلبية جاهزة لكل مورد. ابعتها واتساب على طول، أو نزّلها إكسل، أو اطبعها.</p>
     </div>
-    <div class="right row noprint">
-      <button class="btn pri" id="btnXlsxAll">تنزيل كل الطلبيات (إكسل)</button>
-      <button class="btn" id="btnPrintAll">طباعة الكل</button>
+    <div class="right row noprint" id="ordActions">
+      <button class="btn pri" id="btnXlsxAll"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>تنزيل كل الطلبيات (إكسل)</button>
+      <button class="btn" id="btnPrintAll"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>طباعة الكل</button>
     </div>
   </div>
   <div class="summary" id="ordSummary"></div>
   <div id="ordWarn"></div>
   <div id="ordList"></div>
 </section>
+
 <!-- ============ السجل ============ -->
-<section id="s-hist">
+<section id="s-hist" role="tabpanel" aria-labelledby="tab-hist">
   <div class="row">
     <div>
       <h2>سجل الطلبيات والفواتير</h2>
-      <p class="hint" style="margin:0">كل طلبية بتبعتها (واتساب أو نسخ أو إكسل أو طباعة) بتتسجل هنا لوحدها. ولما البضاعة توصل، اضغط «🧾 راجع الفاتورة» وصوّر فاتورة المورد — البرنامج هيقارنها بالطلبية.</p>
+      <p class="hint" style="margin:0">كل طلبية بتبعتها (واتساب أو نسخ أو إكسل أو طباعة) بتتسجل هنا لوحدها. ولما البضاعة توصل، اضغط «راجع الفاتورة» وصوّر فاتورة المورد — البرنامج هيقارنها بالطلبية.</p>
     </div>
-    <div class="right row noprint"><select id="hSup"></select><select id="hMonth"></select><button class="btn" id="hXlsx">تنزيل إكسل</button></div>
+    <div class="right row noprint">
+      <label class="sr" for="hSup">المورد</label><select id="hSup"></select>
+      <label class="sr" for="hMonth">الشهر</label><select id="hMonth"></select>
+      <button class="btn" id="hXlsx"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>تنزيل إكسل</button>
+    </div>
   </div>
-  <h3 style="font-size:15px;margin:18px 0 8px">المصروف عند كل مورد (آخر 6 شهور)</h3>
+  <h3 style="margin:18px 0 8px">المصروف عند كل مورد (آخر 6 شهور)</h3>
   <div class="tablewrap" id="hMatrix"></div>
-  <h3 style="font-size:15px;margin:18px 0 8px">الطلبيات</h3>
+  <h3 style="margin:18px 0 8px">الطلبيات</h3>
   <div class="tablewrap"><table id="hList"></table></div>
-  <h3 style="font-size:15px;margin:22px 0 4px">أكتر الأصناف اللي بتطلبها</h3>
+  <h3 style="margin:22px 0 4px">أكتر الأصناف اللي بتطلبها</h3>
   <p class="hint">مترتبة بالفلوس اللي صرفتها — دي الأصناف اللي يستاهل تفاوض الموردين عليها أو تطلبها بكميات أكبر بسعر أحسن.</p>
   <div class="tablewrap" id="hTop"></div>
 </section>
 </main>
 
-<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
-<div id="toast"></div>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
@@ -285,6 +435,9 @@ const SURE = 0.72, MAYBE = 0.5;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
+const IC = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const STAR = () => IC('star', 'fill star') + ' ';
+const emptyState = (text, actions = []) => `<div class="empty"><div>${text}</div>${actions.map(([label, go, pri, icon]) => `<button class="btn ${pri ? 'pri' : ''}" ${go.startsWith('#') ? `data-click="${go}"` : go === 'cmpShowAll' ? 'id="cmpShowAll"' : `data-go="${go}"`}>${icon ? IC(icon) : ''}${label}</button>`).join(' ')}</div>`;
 const fmt = n => (n == null || isNaN(n)) ? '' : Number(n).toLocaleString('en-US', {maximumFractionDigits: 2});
 const round2 = n => Math.round(n * 100) / 100;
 
@@ -895,11 +1048,46 @@ function download(blob, name){
 /* =====================================================
    المودال
 ===================================================== */
-let modalLocked = false;
-function openModal(html, locked = false){ $('#modal').innerHTML = html; $('#modalBg').classList.add('on'); modalLocked = locked; }
-function closeModal(force){ if (modalLocked && !force) return; $('#modalBg').classList.remove('on'); $('#modal').innerHTML = ''; modalLocked = false; }
+let modalLocked = false, modalReturn = null;
+function openModal(html, locked = false){
+  const m = $('#modal');
+  if (!$('#modalBg').classList.contains('on')) modalReturn = document.activeElement;
+  m.innerHTML = html;
+  const h = m.querySelector('h3'); if (h){ h.id = 'modalTitle'; m.setAttribute('aria-labelledby', 'modalTitle'); } else m.removeAttribute('aria-labelledby');
+  $('#modalBg').classList.add('on'); modalLocked = locked; document.body.style.overflow = 'hidden';
+  m.focus({preventScroll: true});
+}
+function closeModal(force){
+  if (modalLocked && !force) return;
+  $('#modalBg').classList.remove('on'); $('#modal').innerHTML = ''; modalLocked = false; document.body.style.overflow = '';
+  if (modalReturn && document.contains(modalReturn)) modalReturn.focus({preventScroll: true}); modalReturn = null;
+}
 $('#modalBg').addEventListener('mousedown', e => { if (e.target.id === 'modalBg') closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ if ($('#moreMenu').classList.contains('on')){ setMenu(false); $('#btnMore').focus(); return; } closeModal(); }
+  // الكيبورد يفضل جوه النافذة المفتوحة
+  if (e.key === 'Tab' && $('#modalBg').classList.contains('on')){
+    const f = [...$('#modal').querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return; const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === $('#modal'))){ e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+});
+// زراير عامة: data-go يفتح تبويب، data-click يدوس على زرار تاني
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g){ closeModal(true); showTab(g.dataset.go, true); window.scrollTo({top: 0}); return; }
+  const c = e.target.closest('[data-click]'); if (c){ const t = $(c.dataset.click); if (t) t.click(); }
+});
+// قايمة «المزيد»
+function setMenu(on){ $('#moreMenu').classList.toggle('on', on); $('#btnMore').setAttribute('aria-expanded', on); if (on) $('#moreMenu button').focus(); }
+$('#btnMore').addEventListener('click', e => { e.stopPropagation(); setMenu(!$('#moreMenu').classList.contains('on')); });
+document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) $('#moreMenu').classList.remove('on'), $('#btnMore').setAttribute('aria-expanded', false); });
+$('#moreMenu').addEventListener('click', e => { if (e.target.closest('button')) setMenu(false); });
+$('#moreMenu').addEventListener('keydown', e => {
+  const items = [...$('#moreMenu').querySelectorAll('button')], i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown'){ e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  if (e.key === 'ArrowUp'){ e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+});
 
 /* ===== شاشة تحديد الأعمدة ===== */
 const KW = {
@@ -1009,7 +1197,7 @@ function openMapper(sheets, kind, opts, onDone){
         } else {
           let q = st.val >= 0 ? parseNum(r[st.val]) : NaN; let name = n;
           if (st.val < 0 || isNaN(q)){ const sp = splitQty(n); if (!isNaN(sp.qty)){ name = sp.name; q = sp.qty; } }
-          const it = {name, qty: isNaN(q) || q <= 0 ? 1 : q}; if (code) it.code = code;
+          const it = withQty(name, q); if (code) it.code = code;
           items.push(it);
         }
       }
@@ -1024,9 +1212,12 @@ function openMapper(sheets, kind, opts, onDone){
 /* =====================================================
    النواقص
 ===================================================== */
+// الكمية اللي بتطلبها عادة من الصنف ده (من السجل)
+function suggestQty(name){ const k = norm(name); if (!k) return null; for (const h of state.history) for (const l of h.lines) if (norm(l.sh) === k || norm(l.n) === k) return l.qty; return null; }
+function withQty(name, q){ if (!isNaN(q) && q > 0) return {name, qty: q}; const s = suggestQty(name); return s ? {name, qty: s, sugg: true} : {name, qty: 1}; }
 function addShortages(items, replace){
   if (replace){ state.shortages = []; state.choice = {}; }
-  for (const it of items) state.shortages.push({id: uid(), name: it.name, qty: it.qty, ...(it.code ? {code: it.code} : {})});
+  for (const it of items) state.shortages.push({id: uid(), name: it.name, qty: it.qty, ...(it.code ? {code: it.code} : {}), ...(it.sugg ? {sugg: true} : {})});
   save(); renderAll(); toast(`اتضاف ${items.length} صنف`);
 }
 function askReplaceThen(items){
@@ -1052,27 +1243,68 @@ $('#btnShortPaste').onclick = () => {
   const t = $('#taShort').value; if (!t.trim()) return;
   const rows = parseDelimited(t);
   if (rows.some(r => r.length > 1)) openMapper([{name: 'لصق', rows}], 'shortage', {}, items => { askReplaceThen(items); $('#taShort').value = ''; });
-  else { const items = rows.map(r => splitQty(r[0])).filter(x => x.name).map(x => ({name: x.name, qty: isNaN(x.qty) ? 1 : x.qty})); addShortages(items, false); $('#taShort').value = ''; }
+  else { const items = rows.map(r => splitQty(r[0])).filter(x => x.name).map(x => withQty(x.name, x.qty)); addShortages(items, false); $('#taShort').value = ''; }
 };
-$('#btnAddRow').onclick = () => { state.shortages.push({id: uid(), name: '', qty: 1}); save(); renderShort(); const ins = document.querySelectorAll('#tblShort .sname'); ins[ins.length - 1]?.focus(); };
+// إضافة سريعة بإكمال تلقائي
+let dlVer = -1;
+function fillDatalist(){
+  if (dlVer === dataVer) return; dlVer = dataVer;
+  const seen = new Set(), out = [];
+  const add = n => { const k = norm(n); if (k && !seen.has(k) && out.length < 4000){ seen.add(k); out.push(n); } };
+  state.history.forEach(h => h.lines.forEach(l => add(l.sh)));
+  state.suppliers.forEach(s => s.items.forEach(i => add(i.n)));
+  $('#dlItems').innerHTML = out.map(n => `<option value="${esc(n)}">`).join('');
+}
+$('#qaName').addEventListener('focus', fillDatalist);
+$('#qaName').addEventListener('input', () => {
+  const s = suggestQty(splitQty($('#qaName').value).name);
+  $('#qaHint').textContent = s ? `بتطلب منه عادة ${fmt(s)}` : '';
+  $('#qaQty').placeholder = s ? fmt(s) : 'الكمية';
+});
+$('#quickAdd').addEventListener('submit', e => {
+  e.preventDefault();
+  const raw = $('#qaName').value.trim(); if (!raw){ $('#qaName').focus(); return; }
+  const sp = splitQty(raw); let q = parseNum($('#qaQty').value); if (isNaN(q)) q = sp.qty;
+  const it = withQty(sp.name, q);
+  state.shortages.push({id: uid(), ...it}); save(); renderAll();
+  $('#qaName').value = ''; $('#qaQty').value = ''; $('#qaQty').placeholder = 'الكمية'; $('#qaHint').textContent = '';
+  toast(`اتضاف «${it.name}» × ${fmt(it.qty)}` + (it.sugg ? ' (الكمية اللي بتطلبها عادة)' : ''));
+  $('#qaName').focus();
+});
+function renderOnboard(){
+  const box = $('#onboard'); if (!box) return;
+  const s1 = state.shortages.length > 0, s2 = state.suppliers.some(s => s.items.length), s3 = state.history.length > 0;
+  if ((s1 && s2 && s3) || state.dismissed?.onboard){ box.innerHTML = ''; return; }
+  const step = (n, done, txt, btn) => `<li class="${done ? 'done' : ''}"><span class="dot">${done ? IC('check') : n}</span><span>${txt}</span>${!done && btn ? btn : ''}</li>`;
+  box.innerHTML = `<div class="onboard"><div class="row"><h2 style="margin:0">أهلًا بيك — ابدأ في 3 خطوات</h2><button class="btn sm ghost icon right" id="obClose" aria-label="إخفاء الخطوات" title="إخفاء">${IC('x')}</button></div>
+    <ol class="steps">
+      ${step(1, s1, 'ضيف النواقص: صوّر الورقة أو اكتب الأصناف تحت', '')}
+      ${step(2, s2, 'ضيف قوائم أسعار الموردين', `<button class="btn sm" data-go="sup">${IC('store')}روح للموردين</button>`)}
+      ${step(3, s3, 'شوف الطلبيات وابعت لكل مورد طلبيته واتساب', s1 && s2 ? `<button class="btn sm pri" data-go="ord">${IC('cart')}شوف الطلبيات</button>` : '')}
+    </ol>
+    ${!s1 && !s2 ? `<button class="btn sm" data-click="#btnDemo">${IC('play')}مش عارف تبدأ؟ جرّب ببيانات تجريبية</button>` : ''}</div>`;
+}
+$('#onboard').addEventListener('click', e => { if (e.target.closest('#obClose')){ state.dismissed ||= {}; state.dismissed.onboard = true; save(); renderOnboard(); } });
 $('#btnClearShort').onclick = () => { if (state.shortages.length && confirm('تمسح كل النواقص؟')){ state.shortages = []; state.choice = {}; save(); renderAll(); } };
 function renderShort(){
+  renderOnboard();
   const t = $('#tblShort');
   $('#shortTitle').textContent = `الأصناف (${state.shortages.length})`;
-  if (!state.shortages.length){ t.innerHTML = '<tr><td class="empty">لسه مفيش نواقص — ارفع ملف أو صوّر الورقة أو الصق القائمة فوق</td></tr>'; return; }
-  t.innerHTML = '<tr><th style="width:36px">#</th><th>الصنف</th><th style="width:100px">الكمية</th><th style="width:120px">كود (اختياري)</th><th style="width:50px"></th></tr>' +
-    state.shortages.map((s, i) => `<tr data-id="${s.id}"><td>${i + 1}</td><td><input type="text" class="sname" value="${esc(s.name)}"></td><td><input type="number" class="qty" min="0" step="any" value="${s.qty}"></td><td><input type="text" class="code" value="${esc(s.code || '')}"></td><td><button class="btn sm ghost danger del" title="حذف">✕</button></td></tr>`).join('');
+  $('#btnClearShort').classList.toggle('hide', !state.shortages.length);
+  if (!state.shortages.length){ t.innerHTML = '<tr><td class="empty">لسه مفيش نواقص — اكتب صنف في الخانة اللي فوق، أو صوّر الورقة</td></tr>'; return; }
+  t.innerHTML = '<tr><th style="width:36px">#</th><th>الصنف</th><th style="width:120px">الكمية</th><th style="width:120px" class="hide-m">كود (اختياري)</th><th style="width:50px"><span class="sr">حذف</span></th></tr>' +
+    state.shortages.map((s, i) => `<tr data-id="${s.id}"><td>${i + 1}</td><td><input type="text" class="sname" list="dlItems" aria-label="اسم الصنف ${i + 1}" value="${esc(s.name)}"></td><td><input type="number" class="qty" min="0" step="any" aria-label="كمية ${esc(s.name)}" value="${s.qty}">${s.sugg ? '<div class="sugg">زي آخر مرة</div>' : ''}</td><td class="hide-m"><input type="text" class="code" aria-label="كود ${esc(s.name)}" value="${esc(s.code || '')}"></td><td><button class="btn sm ghost danger icon del" aria-label="حذف ${esc(s.name)}" title="حذف">${IC('x')}</button></td></tr>`).join('');
 }
 $('#tblShort').addEventListener('change', e => {
   const tr = e.target.closest('tr'); if (!tr) return; const s = state.shortages.find(x => x.id === tr.dataset.id); if (!s) return;
   if (e.target.classList.contains('sname')) s.name = e.target.value.trim();
-  if (e.target.classList.contains('qty')) s.qty = parseNum(e.target.value) || 0;
+  if (e.target.classList.contains('qty')){ s.qty = parseNum(e.target.value) || 0; delete s.sugg; }
   if (e.target.classList.contains('code')){ s.code = normCode(e.target.value); if (!s.code) delete s.code; }
   save(); updateCounts();
 });
 $('#tblShort').addEventListener('click', e => {
-  if (!e.target.classList.contains('del')) return;
-  const id = e.target.closest('tr').dataset.id; state.shortages = state.shortages.filter(x => x.id !== id); delete state.choice[id]; save(); renderShort(); updateCounts();
+  const del = e.target.closest('.del'); if (!del) return;
+  const id = del.closest('tr').dataset.id; state.shortages = state.shortages.filter(x => x.id !== id); delete state.choice[id]; save(); renderShort(); updateCounts();
 });
 
 /* =====================================================
@@ -1130,15 +1362,15 @@ function saveSupplier(items, opts){
 }
 function renderSup(){
   const box = $('#supCards');
-  if (!state.suppliers.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">لسه مفيش موردين — ضيف قائمة أسعار أول مورد</div>'; return; }
+  if (!state.suppliers.length){ box.innerHTML = `<div style="grid-column:1/-1">${emptyState('لسه مفيش موردين — ضيف قائمة أسعار أول مورد', [['صوّر قائمة أسعار', '#btnSupCam', 1, 'camera'], ['من ملف', '#btnSupFile', 0, 'upload']])}</div>`; return; }
   const res = state.shortages.length ? computeAll() : null;
   const have = s => res ? state.shortages.filter(sh => res[sh.id]?.row[s.id]?.item).length : 0;
   box.innerHTML = state.suppliers.map(s => {
     const ch = s.changes && s.changes.list.length ? s.changes.list : null;
     const up = ch ? ch.filter(x => x.now > x.old).length : 0, down = ch ? ch.length - up : 0;
-    const info = [s.phone ? '📞 ' + esc(s.phone) : '', +s.minOrder ? 'حد أدنى ' + fmt(s.minOrder) + ' ج' : '', +s.delivery ? 'توصيل ' + fmt(s.delivery) + ' ج' : '', s.every ? '🔔 ' + everyLabel(s.every) : ''].filter(Boolean).join(' · ');
+    const info = [s.phone ? IC('chat') + ' ' + esc(s.phone) : '', +s.minOrder ? 'حد أدنى ' + fmt(s.minOrder) + ' ج' : '', +s.delivery ? 'توصيل ' + fmt(s.delivery) + ' ج' : '', s.every ? IC('bell') + ' ' + everyLabel(s.every) : ''].filter(Boolean).join(' · ');
     return `<div class="card${s.fav ? ' fav' : ''}" data-id="${s.id}">
-    <div class="row"><span class="nm">${s.fav ? '⭐ ' : ''}${esc(s.name)}</span><button class="btn sm ghost right edit">✎ بيانات المورد</button></div>
+    <div class="row"><span class="nm">${s.fav ? STAR() : ''}${esc(s.name)}</span><button class="btn sm ghost right edit">${IC('edit')}بيانات المورد</button></div>
     <div class="meta">${res ? `<b style="color:var(--pri)">عنده ${have(s)} من ${state.shortages.length} صنف من نواقصك</b><br>` : ''}${s.items.length} صنف في القائمة · آخر تحديث ${new Date(s.updated).toLocaleDateString('ar-EG')}${s.items.some(i => i.d) ? ' · فيها خصومات' : ''}
       ${info ? '<br>' + info : ''}
       ${ch ? `<br><a href="#" class="chg"><span class="up">▲ غلي ${up}</span> · <span class="down">▼ رخص ${down}</span> — عرض التغييرات</a>` : ''}</div>
@@ -1156,8 +1388,8 @@ function editSupplier(s){
       <label>رقم الواتساب<input type="tel" id="esPhone" value="${esc(s.phone || '')}" placeholder="01xxxxxxxxx"></label>
       <label>الحد الأدنى للطلبية (جنيه)<input type="number" id="esMin" min="0" value="${s.minOrder || ''}" placeholder="0 = مفيش"></label>
       <label>مصاريف التوصيل (جنيه)<input type="number" id="esDel" min="0" value="${s.delivery || ''}" placeholder="0 = ببلاش"></label>
-      <label>🔔 معاد الطلب (يفكّرك)<select id="esEvery">${everyOptions(s.every)}</select></label>
-      <label class="chk full"><input type="checkbox" id="esFav"${s.fav ? ' checked' : ''}> ⭐ مورد مفضّل (لو سعره قريب من الأرخص، البرنامج يختاره — النسبة من الإعدادات)</label>
+      <label>معاد الطلب (البرنامج هيفكّرك)<select id="esEvery">${everyOptions(s.every)}</select></label>
+      <label class="chk full"><input type="checkbox" id="esFav"${s.fav ? ' checked' : ''}> ${STAR()}مورد مفضّل (لو سعره قريب من الأرخص، البرنامج يختاره — النسبة من الإعدادات)</label>
     </div>
     <p class="hint">البرنامج بيحسب التوصيل والحد الأدنى وهو بيوزّع الطلبية: مثلًا لو مورد هتوفّر عنده 10 جنيه ومصاريف توصيله 30، هينقل أصنافه لمورد تاني بتطلب منه أصلًا.</p>
     <div class="row"><button class="btn pri" id="esOk">حفظ</button><button class="btn" id="esC">إلغاء</button></div>`);
@@ -1204,63 +1436,105 @@ $('#supCards').addEventListener('click', e => {
    المقارنة
 ===================================================== */
 let cmpFilter = 'all';
-$('#cmpFilters').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  cmpFilter = b.dataset.f; document.querySelectorAll('#cmpFilters button').forEach(x => x.classList.toggle('on', x === b)); renderCmp();
-});
+const mqMobile = matchMedia('(max-width:640px)');
+mqMobile.addEventListener('change', () => { if ($('#s-cmp').classList.contains('on')) renderCmp(); });
+function setFilter(f){
+  cmpFilter = f;
+  document.querySelectorAll('#cmpFilters button[data-f]').forEach(x => { x.classList.toggle('on', x.dataset.f === f); x.setAttribute('aria-pressed', x.dataset.f === f); });
+  renderCmp();
+}
+$('#cmpFilters').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (b) setFilter(b.dataset.f); });
+$('#cmpSummary').addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (b) setFilter(b.dataset.filter); });
 $('#cmpSearch').oninput = () => renderCmp();
+function cellTag(c){
+  return c.manual ? '<span class="tag man">يدوي</span>' : c.byCode ? '<span class="tag good">بالكود</span>' : c.ambig ? `<span class="tag warn" title="ممكن يكون: ${esc(c.ambig)}">أكتر من صنف</span>` : !c.sure ? '<span class="tag warn">راجع</span>' : '';
+}
+function chooserHtml(sh, r, sups, hasAny, id){
+  const auto = r.chosen && !state.choice[sh.id] ? sups.find(s => s.id === r.chosen)?.name : '';
+  return `<select class="chooser"${id ? ` id="${id}"` : ''} aria-label="هتطلب ${esc(sh.name)} من"><option value="">${hasAny ? 'تلقائي' + (auto ? ' (' + esc(auto) + ')' : '') : '—'}</option>` +
+    sups.filter(s => r.row[s.id].item).map(s => `<option value="${s.id}"${state.choice[sh.id] === s.id ? ' selected' : ''}>${esc(s.name)} — ${fmt(r.row[s.id].price)}</option>`).join('') +
+    `<option value="__none__"${state.choice[sh.id] === '__none__' ? ' selected' : ''}>مش هطلبه</option></select>`;
+}
 function renderCmp(){
-  const t = $('#tblCmp');
+  const body = $('#cmpBody');
   if (!state.shortages.length || !state.suppliers.some(s => s.items.length)){
-    t.innerHTML = `<tr><td class="empty">${!state.shortages.length ? 'ضيف النواقص الأول (خطوة 1)' : 'ضيف قوائم أسعار الموردين (خطوة 2)'}</td></tr>`; return;
+    $('#cmpSummary').innerHTML = '';
+    body.innerHTML = !state.shortages.length ? emptyState('لسه مفيش نواقص تتقارن.', [['ضيف النواقص', 'short', 1, 'list']]) : emptyState('لسه مفيش قوائم أسعار موردين.', [['ضيف مورد', 'sup', 1, 'store']]);
+    return;
   }
   const res = computeAll(); const sups = state.suppliers.filter(s => s.items.length); const q = norm($('#cmpSearch').value);
-  let html = '<tr><th>#</th><th>الصنف</th><th>الكمية</th>' + sups.map(s => `<th>${s.fav ? '⭐ ' : ''}${esc(s.name)}</th>`).join('') + '<th>هتطلبه من</th></tr>';
-  let shown = 0;
+  // ملخص: إيه اللي محتاج منك تدخّل
+  let nMaybe = 0, nNone = 0; const used = new Set();
+  state.shortages.forEach(sh => { const r = res[sh.id]; if (!r) return; const any = sups.some(s => r.row[s.id].item); if (!any) nNone++; else if (sups.some(s => r.row[s.id].item && !r.row[s.id].sure)) nMaybe++; if (r.chosen) used.add(r.chosen); });
+  $('#cmpSummary').innerHTML = `<div class="review-sum">
+    ${nMaybe ? `<button class="pill" style="background:var(--warn-bg);color:var(--warn)" data-filter="maybe">${IC('edit')}${nMaybe} صنف محتاج مراجعة — راجعهم</button>` : `<span class="pill" style="background:var(--good-bg);color:var(--good);cursor:default">${IC('check')}كل المطابقات أكيدة</span>`}
+    ${nNone ? `<button class="pill" style="background:var(--bad-bg);color:var(--bad)" data-filter="none">${nNone} صنف مش موجود عند حد</button>` : ''}
+    <span class="pill" style="background:var(--sub);cursor:default">الطلبية على ${used.size} مورد</span>
+    ${used.size ? `<button class="btn sm pri" data-go="ord">${IC('cart')}شوف الطلبيات</button>` : ''}</div>`;
+  const rows = [];
   state.shortages.forEach((sh, i) => {
     const r = res[sh.id]; if (!r) return;
-    const hasAny = sups.some(s => r.row[s.id].item);
-    const needs = sups.some(s => r.row[s.id].item && !r.row[s.id].sure);
+    const hasAny = sups.some(s => r.row[s.id].item), needs = sups.some(s => r.row[s.id].item && !r.row[s.id].sure);
     if (cmpFilter === 'maybe' && !needs) return;
     if (cmpFilter === 'none' && hasAny) return;
     if (q && !norm(sh.name).includes(q)) return;
-    shown++;
+    rows.push({sh, i, r, hasAny});
+  });
+  if (!rows.length){ body.innerHTML = emptyState(cmpFilter === 'all' ? 'مفيش أصناف بالبحث ده' : 'مفيش أصناف بالفلتر ده', [['اعرض الكل', 'cmpShowAll']]); return; }
+  const trendOf = c => c.trend ? ` <span class="${c.trend}" title="كان ${fmt(c.item.prev)}">${c.trend === 'up' ? '▲' : '▼'}<span class="sr">${c.trend === 'up' ? 'غلي' : 'رخص'}</span></span>` : '';
+  const unitOf = (r, c) => (r.unitMode || c.packDiff) && c.unit ? `<span class="unit">القطعة ${fmt(c.unit)}${c.packDiff ? ` · هتطلب ${fmt(c.qty)}` : ''}</span>` : '';
+  if (mqMobile.matches){
+    // الموبايل: كارت لكل صنف
+    body.innerHTML = `<div class="ccards">${rows.map(({sh, r, hasAny}) => {
+      const val = s => r.unitMode ? (r.row[s.id].unit ?? r.row[s.id].price) : r.row[s.id].cost;
+      const have = sups.filter(s => r.row[s.id].item).sort((a, b) => val(a) - val(b));
+      const miss = sups.filter(s => !r.row[s.id].item);
+      const ch = r.chosen ? sups.find(s => s.id === r.chosen) : null, c = ch && r.row[ch.id];
+      return `<article class="ccard" data-id="${sh.id}">
+        <div class="ch"><b>${esc(sh.name)}</b><span class="tag">× ${fmt(sh.qty)}</span>${r.unitMode ? '<span class="tag man">بسعر القطعة</span>' : ''}</div>
+        ${c ? `<button class="bestline" data-sup="${ch.id}" aria-label="هتطلبه من ${esc(ch.name)} بـ ${fmt(c.price)} جنيه. دوس لتغيير الصنف"><span style="flex:1;min-width:0"><span style="font-size:12.5px;color:var(--mute)">${ch.id === r.best ? 'أرخص سعر' : 'اختيار البرنامج'}</span><br><b>${ch.fav ? STAR() : ''}${esc(ch.name)}</b><span class="mname">${esc(c.item.n)}</span>${unitOf(r, c)}</span>${cellTag(c)}<span class="price">${fmt(c.price)}</span>${trendOf(c)}</button>`
+          : `<div class="ch" style="padding-top:0"><span class="tag bad">مش موجود عند أي مورد</span></div>`}
+        ${have.filter(s => s !== ch).map(s => { const o = r.row[s.id]; return `<button class="opt${s.id === r.best ? ' best' : ''}" data-sup="${s.id}" aria-label="${esc(s.name)}: ${fmt(o.price)} جنيه — ${esc(o.item.n)}"><span class="who"><b>${s.fav ? STAR() : ''}${esc(s.name)}</b><span class="mname">${esc(o.item.n)}</span>${unitOf(r, o)}</span>${cellTag(o)}<span class="price">${fmt(o.price)}</span>${trendOf(o)}</button>`; }).join('')}
+        ${miss.map(s => `<button class="opt na" data-sup="${s.id}" aria-label="مش موجود عند ${esc(s.name)} — دوس لو عايز تختار صنف بنفسك"><span class="who">${esc(s.name)}</span><span>—</span></button>`).join('')}
+        <div class="cf"><label class="sr" for="ch-${sh.id}">هتطلبه من</label>${chooserHtml(sh, r, sups, hasAny, 'ch-' + sh.id)}</div>
+      </article>`; }).join('')}</div>`;
+    return;
+  }
+  let html = '<tr><th>#</th><th>الصنف</th><th>الكمية</th>' + sups.map(s => `<th>${s.fav ? STAR() : ''}${esc(s.name)}</th>`).join('') + '<th>هتطلبه من</th></tr>';
+  for (const {sh, i, r, hasAny} of rows){
     html += `<tr data-id="${sh.id}"><td>${i + 1}</td><td><b>${esc(sh.name)}</b>${!hasAny ? ' <span class="tag bad">مش موجود</span>' : ''}${r.unitMode ? ' <span class="tag man" title="الموردين بيبيعوه بعبوات مختلفة — المقارنة بسعر القطعة">بسعر القطعة</span>' : ''}</td><td>${fmt(sh.qty)}</td>`;
     for (const s of sups){
       const c = r.row[s.id];
       if (c.item){
         const cls = ['cell', s.id === r.best ? 'best' : '', s.id === r.chosen ? 'chosen' : '', !c.sure ? 'maybe' : ''].join(' ');
-        const tag = c.manual ? '<span class="tag man">يدوي</span>' : c.byCode ? '<span class="tag good">بالكود</span>' : c.ambig ? `<span class="tag warn" title="ممكن يكون: ${esc(c.ambig)}">أكتر من صنف</span>` : !c.sure ? '<span class="tag warn">راجع</span>' : '';
-        const trend = c.trend ? ` <span class="${c.trend}" title="كان ${fmt(c.item.prev)}">${c.trend === 'up' ? '▲' : '▼'}</span>` : '';
-        const unit = (r.unitMode || c.packDiff) && c.unit ? `<span class="unit">القطعة ${fmt(c.unit)}${c.packDiff ? ` · هتطلب ${fmt(c.qty)}` : ''}</span>` : '';
-        html += `<td class="${cls}" data-sup="${s.id}"><span class="price">${fmt(c.price)}</span>${trend}${c.item.d ? ` <small class="tag good">-${c.item.d}%</small>` : ''} ${tag}<span class="mname" title="${esc(c.item.n)}">${esc(c.item.n)}</span>${unit}</td>`;
-      } else html += `<td class="cell na" data-sup="${s.id}">—${c.manual ? ' <span class="tag man">يدوي</span>' : ''}</td>`;
+        html += `<td class="${cls}" data-sup="${s.id}" tabindex="0" role="button" aria-label="${esc(s.name)}: ${fmt(c.price)} جنيه — ${esc(c.item.n)}${s.id === r.best ? '، أرخص سعر' : ''}${s.id === r.chosen ? '، المختار' : ''}${!c.sure ? '، محتاج مراجعة' : ''}"><span class="price">${fmt(c.price)}</span>${trendOf(c)}${c.item.d ? ` <small class="tag good">-${c.item.d}%</small>` : ''} ${cellTag(c)}<span class="mname" title="${esc(c.item.n)}">${esc(c.item.n)}</span>${unitOf(r, c)}</td>`;
+      } else html += `<td class="cell na" data-sup="${s.id}" tabindex="0" role="button" aria-label="مش موجود عند ${esc(s.name)} — دوس لو عايز تختار صنف بنفسك">—${c.manual ? ' <span class="tag man">يدوي</span>' : ''}</td>`;
     }
-    const auto = r.chosen && !state.choice[sh.id] ? sups.find(s => s.id === r.chosen)?.name : '';
-    html += `<td><select class="chooser"><option value="">${hasAny ? 'تلقائي' + (auto ? ' (' + esc(auto) + ')' : '') : '—'}</option>` +
-      sups.filter(s => r.row[s.id].item).map(s => `<option value="${s.id}"${state.choice[sh.id] === s.id ? ' selected' : ''}>${esc(s.name)} — ${fmt(r.row[s.id].price)}</option>`).join('') +
-      `<option value="__none__"${state.choice[sh.id] === '__none__' ? ' selected' : ''}>مش هطلبه</option></select></td></tr>`;
-  });
-  if (!shown) html += `<tr><td colspan="${sups.length + 4}" class="empty">مفيش أصناف بالفلتر ده</td></tr>`;
-  t.innerHTML = html;
+    html += `<td>${chooserHtml(sh, r, sups, hasAny)}</td></tr>`;
+  }
+  body.innerHTML = `<div class="tablewrap"><table id="tblCmp">${html}</table></div>`;
 }
-$('#tblCmp').addEventListener('change', e => {
+$('#cmpBody').addEventListener('change', e => {
   if (!e.target.classList.contains('chooser')) return;
-  const id = e.target.closest('tr').dataset.id;
+  const id = e.target.closest('[data-id]').dataset.id;
   if (e.target.value) state.choice[id] = e.target.value; else delete state.choice[id];
   save(); renderCmp(); updateCounts();
 });
-$('#tblCmp').addEventListener('click', e => {
-  const td = e.target.closest('td.cell'); if (!td) return;
-  const sh = state.shortages.find(x => x.id === td.closest('tr').dataset.id);
-  const sup = state.suppliers.find(x => x.id === td.dataset.sup);
+$('#cmpBody').addEventListener('click', e => {
+  if (e.target.closest('#cmpShowAll')){ $('#cmpSearch').value = ''; setFilter('all'); return; }
+  const el = e.target.closest('[data-sup]'); if (!el) return;
+  const sh = state.shortages.find(x => x.id === el.closest('[data-id]').dataset.id);
+  const sup = state.suppliers.find(x => x.id === el.dataset.sup);
   openPicker(sh, sup);
+});
+$('#cmpBody').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('td[role=button]')){ e.preventDefault(); e.target.click(); }
 });
 function openPicker(sh, sup){
   const cur = computeAll()[sh.id].row[sup.id];
   openModal(`<h3>«${esc(sh.name)}» عند ${esc(sup.name)}</h3>
     <p class="hint">اختار الصنف المطابق. اختيارك هيتحفظ، والمرة الجاية اللي يجي فيها الصنف ده هيتطابق لوحده.</p>
-    <input type="text" id="pkQ" value="${esc(sh.name)}" style="width:100%">
+    <label class="sr" for="pkQ">دوّر على الصنف</label><input type="search" id="pkQ" value="${esc(sh.name)}" style="width:100%">
     <div class="picklist" id="pkL"></div>
     <div class="row" style="margin-top:12px">
       <button class="btn danger" id="pkNone">مش موجود عند المورد ده</button>
@@ -1270,7 +1544,7 @@ function openPicker(sh, sup){
   const draw = () => {
     const q = $('#pkQ').value.trim();
     const list = q ? rank(q, sup, 40) : sup.items.slice(0, 40).map(item => ({item, score: 0}));
-    $('#pkL').innerHTML = list.map((x, i) => `<div class="pick${cur.item && cur.item.n === x.item.n ? ' cur' : ''}" data-i="${i}"><span>${esc(x.item.n)}${x.score ? ` <small>(${Math.round(x.score * 100)}%)</small>` : ''}</span><b class="price">${fmt(effPrice(x.item))}</b></div>`).join('') || '<div class="empty">مفيش نتايج</div>';
+    $('#pkL').innerHTML = list.map((x, i) => `<button type="button" class="pick${cur.item && cur.item.n === x.item.n ? ' cur' : ''}" data-i="${i}"><span>${esc(x.item.n)}${x.score ? ` <small>(${Math.round(x.score * 100)}%)</small>` : ''}</span><b class="price">${fmt(effPrice(x.item))}</b></button>`).join('') || '<div class="empty">مفيش نتايج</div>';
     $('#pkL').onclick = e => { const p = e.target.closest('.pick'); if (!p) return; state.memo[memoKey(sh, sup)] = list[+p.dataset.i].item.n; save(); closeModal(); renderAll(); };
   };
   draw(); $('#pkQ').oninput = draw; $('#pkQ').select();
@@ -1305,11 +1579,12 @@ function renderOrd(){
     <div class="stat"><b style="color:var(--good)">${fmt(saved)}</b><span>وفّرت مقارنة بأغلى سعر</span></div>
     ${missing.length ? `<div class="stat"><b style="color:var(--bad)">${missing.length}</b><span>صنف مش موجود عند حد</span></div>` : ''}`;
   $('#ordWarn').innerHTML = warnings.map(w => `<div class="alert warn">⚠ ${esc(w)}</div>`).join('');
-  if (!used.length){ $('#ordList').innerHTML = '<div class="empty">لسه مفيش طلبيات — ضيف النواقص والموردين الأول</div>'; return; }
+  $('#ordActions').classList.toggle('hide', !used.length);
+  if (!used.length){ $('#ordList').innerHTML = !state.shortages.length ? emptyState('لسه مفيش طلبيات — ضيف النواقص الأول.', [['ضيف النواقص', 'short', 1, 'list']]) : !state.suppliers.some(s => s.items.length) ? emptyState('لسه مفيش طلبيات — ضيف قوائم أسعار الموردين.', [['ضيف مورد', 'sup', 1, 'store']]) : emptyState('مفيش أصناف لقيناها عند أي مورد.', [['راجع المقارنة', 'cmp', 1, 'compare']]); return; }
   $('#ordList').innerHTML = used.map(s => {
     const lines = orders[s.id]; const sum = lines.reduce((a, l) => a + l.cost, 0); const del = +s.delivery || 0;
-    return `<div class="order" data-id="${s.id}"><div class="oh"><h3>${s.fav ? '⭐ ' : ''}${esc(s.name)}</h3><span class="tag man">${lines.length} صنف</span><span class="tot">${fmt(sum + del)} ج</span>
-      <span class="right row noprint"><button class="btn sm pri inv" title="البضاعة وصلت؟ قارن فاتورة المورد بالطلبية">🧾 الفاتورة</button><button class="btn sm wa sendwa">واتساب ${s.phone ? '' : '(من غير رقم)'}</button><button class="btn sm copy">نسخ النص</button><button class="btn sm xl">إكسل</button><button class="btn sm pr">طباعة</button></span></div>
+    return `<div class="order" data-id="${s.id}"><div class="oh"><h3>${s.fav ? STAR() : ''}${esc(s.name)}</h3><span class="tag man">${lines.length} صنف</span><span class="tot">${fmt(sum + del)} ج</span>
+      <span class="right row noprint"><button class="btn sm pri inv" title="البضاعة وصلت؟ قارن فاتورة المورد بالطلبية">${IC('receipt')}الفاتورة</button><button class="btn sm wa sendwa">واتساب ${s.phone ? '' : '(من غير رقم)'}</button><button class="btn sm copy">نسخ النص</button><button class="btn sm xl">إكسل</button><button class="btn sm pr">طباعة</button></span></div>
       <div style="overflow:auto"><table><tr><th>#</th><th>الصنف</th><th class="col-sup">اسمه عند المورد</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>
       ${lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.sh.name)}${!l.sure ? ' <span class="tag warn">راجع</span>' : ''}</td><td class="col-sup" style="color:var(--mute)">${esc(l.item.n)}</td><td>${fmt(l.qty)}${l.packDiff ? ` <span class="tag man" title="عبوة المورد مختلفة عن اللي كاتبها — الكمية اتحسبت بالقطعة">بدل ${fmt(l.sh.qty)}</span>` : ''}</td><td class="price">${fmt(l.price)}</td><td class="price">${fmt(l.cost)}</td></tr>`).join('')}
       <tfoot>${del ? `<tr><td></td><td colspan="4">توصيل</td><td>${fmt(del)}</td></tr>` : ''}${+s.minOrder ? `<tr><td></td><td colspan="5" style="font-weight:400;color:var(--mute)">الحد الأدنى للمورد: ${fmt(s.minOrder)} ج</td></tr>` : ''}</tfoot>
@@ -1397,7 +1672,7 @@ function recordOrder(sup, lines, via){
   return {rec, isNew: true};
 }
 function checkBadge(rec){
-  if (!rec.check) return '<span class="tag" style="background:#eef0ee;color:var(--mute)">الفاتورة لسه ما اتراجعتش</span>';
+  if (!rec.check) return '<span class="tag" style="background:var(--sub);color:var(--mute)">الفاتورة لسه ما اتراجعتش</span>';
   const c = rec.check;
   if (!c.issues) return '<span class="tag good">✓ الفاتورة مظبوطة</span>';
   return `<span class="tag bad">⚠ ${c.issues} ملاحظة${c.over > 0.5 ? ' · زيادة ' + fmt(c.over) + ' ج' : ''}</span>`;
@@ -1410,7 +1685,7 @@ function renderHist(){
   $('#hMonth').innerHTML = '<option value="">كل الشهور</option>' + months.map(m => `<option value="${m}"${m === selM ? ' selected' : ''}>${monthLabel(m)}</option>`).join('');
   $('#hSup').innerHTML = '<option value="">كل الموردين</option>' + sups.map(([id, n]) => `<option value="${id}"${id === selS ? ' selected' : ''}>${esc(supNameOf(id, n))}</option>`).join('');
   if (!H.length){
-    $('#hMatrix').innerHTML = '<div class="empty">لسه مفيش طلبيات متسجلة — أول ما تبعت طلبية (واتساب أو إكسل أو طباعة) هتتسجل هنا لوحدها</div>';
+    $('#hMatrix').innerHTML = emptyState('لسه مفيش طلبيات متسجلة — أول ما تبعت طلبية (واتساب أو إكسل أو طباعة) هتتسجل هنا لوحدها.', [['روح للطلبيات', 'ord', 1, 'cart']]);
     $('#hList').innerHTML = ''; $('#hTop').innerHTML = ''; return;
   }
   // المصروف عند كل مورد في آخر 6 شهور
@@ -1419,13 +1694,13 @@ function renderHist(){
   const colSum = m => H.filter(h => monthKey(h.date) === m).reduce((a, h) => a + h.total, 0);
   $('#hMatrix').innerHTML = `<table><tr><th>المورد</th>${ms.map(m => `<th>${monthLabel(m)}</th>`).join('')}</tr>
     ${sups.map(([id, n]) => `<tr><td><b>${esc(supNameOf(id, n))}</b></td>${ms.map(m => `<td class="price">${tot[id]?.[m] ? fmt(tot[id][m]) : '<span class="na">—</span>'}</td>`).join('')}</tr>`).join('')}
-    <tr style="background:#fafbfa"><td><b>الإجمالي</b></td>${ms.map(m => `<td class="price" style="color:var(--pri)">${fmt(colSum(m))}</td>`).join('')}</tr></table>`;
+    <tr style="background:var(--sub)"><td><b>الإجمالي</b></td>${ms.map(m => `<td class="price" style="color:var(--pri)">${fmt(colSum(m))}</td>`).join('')}</tr></table>`;
   const list = H.filter(h => (!selM || monthKey(h.date) === selM) && (!selS || h.supId === selS));
   const sum = list.reduce((a, h) => a + h.total, 0);
-  $('#hList').innerHTML = `<tr><th>التاريخ</th><th>المورد</th><th>أصناف</th><th>الإجمالي</th><th>الفاتورة</th><th></th></tr>` +
-    list.map(h => `<tr data-id="${h.id}"><td>${dateAr(h.date)}</td><td><b>${esc(supNameOf(h.supId, h.supName))}</b></td><td>${h.lines.length}</td><td class="price">${fmt(h.total)}</td><td>${checkBadge(h)} ${receiveBadge(h)}</td>
-      <td class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm hView">عرض</button><button class="btn sm pri hInv">🧾 ${h.check ? 'نتيجة المراجعة' : 'راجع الفاتورة'}</button><button class="btn sm hRecv" title="سجّل اللي وصل — والناقص يرجع للنواقص">📦 الاستلام</button><button class="btn sm hAgain" title="ضيف أصناف الطلبية دي للنواقص">🔁 اطلب تاني</button><button class="btn sm ghost danger hDel" title="حذف">✕</button></td></tr>`).join('') +
-    `<tr style="background:#fafbfa"><td colspan="3"><b>${list.length} طلبية</b></td><td class="price" style="color:var(--pri)">${fmt(sum)}</td><td colspan="2"></td></tr>`;
+  $('#hList').innerHTML = `<tr><th>التاريخ</th><th>المورد</th><th class="hide-m">أصناف</th><th>الإجمالي</th><th>الفاتورة</th><th></th></tr>` +
+    list.map(h => `<tr data-id="${h.id}"><td style="white-space:nowrap"><span class="hide-m">${dateAr(h.date)}</span><span class="show-m">${new Date(h.date).toLocaleDateString('ar-EG', {day: 'numeric', month: 'short'})}</span></td><td><b>${esc(supNameOf(h.supId, h.supName))}</b></td><td class="hide-m">${h.lines.length}</td><td class="price">${fmt(h.total)}</td><td>${checkBadge(h)} ${receiveBadge(h)}</td>
+      <td class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm hView">عرض</button><button class="btn sm pri hInv">${IC('receipt')}${h.check ? 'نتيجة المراجعة' : 'راجع الفاتورة'}</button><button class="btn sm hRecv" title="سجّل اللي وصل — والناقص يرجع للنواقص">${IC('box')}الاستلام</button><button class="btn sm hAgain" title="ضيف أصناف الطلبية دي للنواقص">${IC('repeat')}اطلب تاني</button><button class="btn sm ghost danger icon hDel" title="حذف" aria-label="حذف الطلبية">${IC('x')}</button></td></tr>`).join('') +
+    `<tr style="background:var(--sub)"><td colspan="2"><b>${list.length} طلبية</b></td><td class="hide-m"></td><td class="price" style="color:var(--pri)">${fmt(sum)}</td><td colspan="2"></td></tr>`;
   renderTopItems(list);
 }
 $('#hMonth').onchange = renderHist; $('#hSup').onchange = renderHist;
@@ -1443,8 +1718,8 @@ function viewRecord(rec){
     <div class="tablewrap" style="max-height:55vh"><table><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>
     ${rec.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.n)}</td><td>${fmt(l.qty)}</td><td class="price">${fmt(l.price)}</td><td class="price">${fmt(l.cost)}</td></tr>`).join('')}
     ${rec.delivery ? `<tr><td></td><td colspan="3">توصيل</td><td class="price">${fmt(rec.delivery)}</td></tr>` : ''}
-    <tr style="background:#fafbfa"><td></td><td colspan="3"><b>الإجمالي</b></td><td class="price">${fmt(rec.total)}</td></tr></table></div>
-    <div class="row" style="margin-top:12px"><button class="btn pri" id="vrInv">🧾 ${rec.check ? 'نتيجة مراجعة الفاتورة' : 'راجع الفاتورة'}</button><button class="btn" id="vrC">قفل</button></div>`);
+    <tr style="background:var(--sub)"><td></td><td colspan="3"><b>الإجمالي</b></td><td class="price">${fmt(rec.total)}</td></tr></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="vrInv">${IC('receipt')}${rec.check ? 'نتيجة مراجعة الفاتورة' : 'راجع الفاتورة'}</button><button class="btn" id="vrC">قفل</button></div>`);
   $('#vrC').onclick = () => closeModal();
   $('#vrInv').onclick = () => { closeModal(); rec.check ? showCheck(rec) : startInvoiceCheck(rec); };
 }
@@ -1538,7 +1813,7 @@ function openInvoiceMapper(sheets, onDone){
   function render(){
     const rows = sheets[si].rows; const prev = rows.slice(st.hdr ? st.hdrRow : 0).slice(0, 12); const ncol = Math.max(...prev.map(r => r.length));
     const cls = c => c === st.name ? 'selN' : c === st.qty ? 'selQ' : c === st.price ? 'selP' : c === st.total ? 'selC' : '';
-    openModal(`<h3>🧾 الفاتورة — حدّد الأعمدة</h3><p class="hint">البرنامج خمّن الأعمدة، اتأكد إنها صح. (${rows.length} سطر)</p>
+    openModal(`<h3>الفاتورة — حدّد الأعمدة</h3><p class="hint">البرنامج خمّن الأعمدة، اتأكد إنها صح. (${rows.length} سطر)</p>
       <div class="form">
         ${sheets.length > 1 ? `<label>الشيت<select id="imSheet">${sheets.map((s, i) => `<option value="${i}"${i === si ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}
         <label>عمود الصنف<select id="imName">${opts(st.name)}</select></label>
@@ -1572,9 +1847,9 @@ function openInvoiceMapper(sheets, onDone){
   render();
 }
 function startInvoiceCheck(rec){
-  openModal(`<h3>🧾 راجع فاتورة ${esc(supNameOf(rec.supId, rec.supName))}</h3>
+  openModal(`<h3>راجع فاتورة ${esc(supNameOf(rec.supId, rec.supName))}</h3>
     <p class="hint">صوّر الفاتورة أو ارفعها (صورة أو إكسل) أو الصق سطورها. البرنامج هيقارنها بالطلبية اللي اتبعتت ${dateAr(rec.date)} (${rec.lines.length} صنف بـ ${fmt(rec.total)} ج) ويقولك لو فيه سعر أعلى من المتفق عليه، أو كمية مختلفة، أو صنف ناقص أو زيادة، أو غلط في الحساب.</p>
-    <div class="row"><button class="btn pri" id="ivCam">📷 صوّر الفاتورة</button><button class="btn" id="ivFile">اختار صورة أو ملف</button>
+    <div class="row"><button class="btn pri" id="ivCam">${IC('camera')}صوّر الفاتورة</button><button class="btn" id="ivFile">اختار صورة أو ملف</button>
       <input type="file" id="ivCamIn" accept="image/*" capture="environment" hidden><input type="file" id="ivFileIn" accept=".xlsx,.xlsm,.csv,.txt,image/*" multiple hidden></div>
     <p class="hint" style="margin:14px 0 6px">أو الصق سطور الفاتورة (كل سطر: الصنف والكمية والسعر والإجمالي):</p>
     <textarea id="ivTa" placeholder="زيت عافية 1 لتر   10   88.5   885"></textarea>
@@ -1635,7 +1910,7 @@ function checkMessage(rec){
 function showCheck(rec){
   const c = rec.check, sup = state.suppliers.find(s => s.id === rec.supId);
   const rowCls = r => r.type === 'ok' ? '' : r.type === 'issue' ? 'style="background:var(--bad-bg)"' : 'style="background:var(--warn-bg)"';
-  openModal(`<h3>🧾 مراجعة فاتورة ${esc(supNameOf(rec.supId, rec.supName))} — طلبية ${dateAr(rec.date)}</h3>
+  openModal(`<h3>مراجعة فاتورة ${esc(supNameOf(rec.supId, rec.supName))} — طلبية ${dateAr(rec.date)}</h3>
     ${!c.issues ? '<div class="alert" style="background:var(--good-bg);color:var(--good)">✓ الفاتورة مظبوطة — الأسعار والكميات زي الطلبية بالظبط.</div>' : `<div class="alert" style="background:var(--bad-bg);color:var(--bad)">⚠ فيه ${c.issues} ملاحظة${c.over > 0.5 ? ` — المورد حاسبك زيادة ${fmt(c.over)} ج عن الأسعار المتفق عليها` : ''}.</div>`}
     <div class="summary">
       <div class="stat"><b>${fmt(c.invoiceTotal)}</b><span>إجمالي الفاتورة (من غير توصيل)</span></div>
@@ -1648,7 +1923,7 @@ function showCheck(rec){
     </table></div>
     <div class="row" style="margin-top:12px">
       ${c.issues ? `<button class="btn wa" id="ckWa">ابعت الملاحظات للمورد واتساب</button><button class="btn" id="ckCopy">نسخ الرسالة</button>` : ''}
-      <button class="btn pri" id="ckRecv">📦 سجّل الاستلام${c.rows.some(r => r.type === 'missing' || (r.invQ != null && r.ordQ != null && r.invQ < r.ordQ)) ? ' والناقص للنواقص' : ''}</button>
+      <button class="btn pri" id="ckRecv">${IC('box')}سجّل الاستلام${c.rows.some(r => r.type === 'missing' || (r.invQ != null && r.ordQ != null && r.invQ < r.ordQ)) ? ' والناقص للنواقص' : ''}</button>
       <button class="btn" id="ckRedo">راجع فاتورة تانية</button><button class="btn ghost right" id="ckC">قفل</button></div>`);
   $('#ckC').onclick = () => closeModal();
   $('#ckRedo').onclick = () => startInvoiceCheck(rec);
@@ -1672,17 +1947,17 @@ function addToShortages(list){   // [{name, qty}] — لو الصنف موجود
 function receiveBadge(rec){
   if (!rec.received) return '';
   const short = rec.received.lines.filter(l => l.got < l.qty).length;
-  return short ? `<span class="tag warn">📦 ناقص ${short} صنف</span>` : '<span class="tag good">📦 وصل كله</span>';
+  return short ? `<span class="tag warn">${IC('box')}ناقص ${short} صنف</span>` : `<span class="tag good">${IC('box')}وصل كله</span>`;
 }
 function openReceive(rec){
   // لو الفاتورة اتراجعت، نبدأ بالكميات اللي فيها
   const fromInv = j => { const r = rec.check?.rows.find(x => x.name === rec.lines[j].n && x.type !== 'extra'); return r ? (r.type === 'missing' ? 0 : r.invQ) : null; };
   const cur = j => rec.received ? rec.received.lines[j].got : (fromInv(j) ?? rec.lines[j].qty);
-  openModal(`<h3>📦 استلام طلبية ${esc(supNameOf(rec.supId, rec.supName))} — ${dateAr(rec.date)}</h3>
+  openModal(`<h3>استلام طلبية ${esc(supNameOf(rec.supId, rec.supName))} — ${dateAr(rec.date)}</h3>
     <p class="hint">اكتب الكمية اللي وصلت فعلًا من كل صنف (${rec.check ? 'الكميات متعبّية من الفاتورة اللي راجعتها' : 'متعبّية بالكمية المطلوبة'}). اللي ناقص هيرجع لقايمة النواقص لوحده.</p>
     <div class="row" style="margin-bottom:8px"><button class="btn sm" id="rcAll">✓ كله وصل</button><button class="btn sm" id="rcNone">مفيش حاجة وصلت</button></div>
     <div class="tablewrap" style="max-height:52vh"><table><tr><th>الصنف</th><th>المطلوب</th><th>وصل</th><th></th></tr>
-    ${rec.lines.map((l, j) => `<tr data-j="${j}"><td>${esc(l.n)}</td><td>${fmt(l.qty)}</td><td><input type="number" class="qty rcGot" min="0" step="any" value="${cur(j)}"></td><td class="rcSt"></td></tr>`).join('')}
+    ${rec.lines.map((l, j) => `<tr data-j="${j}"><td>${esc(l.n)}</td><td>${fmt(l.qty)}</td><td><input type="number" class="qty rcGot" aria-label="الكمية اللي وصلت" min="0" step="any" value="${cur(j)}"></td><td class="rcSt"></td></tr>`).join('')}
     </table></div>
     <label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="rcAdd" checked> ضيف الناقص لقايمة النواقص</label>
     <div class="row" style="margin-top:12px"><button class="btn pri" id="rcOk">حفظ الاستلام</button><button class="btn" id="rcC">إلغاء</button></div>`);
@@ -1724,31 +1999,33 @@ function dueSuppliers(){
 }
 function renderBanners(){
   const box = $('#banners'); if (!box) return;
-  let html = '';
-  for (const {s, last, since} of dueSuppliers()){
-    html += `<div class="alert banner" data-sup="${s.id}" style="background:var(--pri-bg);color:var(--pri-d)">🔔 <b>معاد طلبية ${esc(s.name)}</b> (${everyLabel(s.every)})${last ? ` — آخر طلبية من ${since} يوم` : ''}
-      <span class="right row" style="display:inline-flex;gap:6px;float:left">${last ? '<button class="btn sm pri bnLast">جهّز آخر طلبية ليه</button>' : ''}<button class="btn sm bnGo">افتح النواقص</button><button class="btn sm ghost bnLater">مش النهارده</button></span></div>`;
-  }
+  const chips = dueSuppliers().map(({s}) => `<button class="chip remind" data-sup="${s.id}">${IC('bell')}معاد طلبية ${esc(s.name)}</button>`);
   const hasData = state.suppliers.length || state.history.length;
   const age = state.lastBackup ? daysSince(state.lastBackup) : null;
   if (hasData && (age === null || age >= 7) && state.dismissed?.backup !== dayKey(Date.now()))
-    html += `<div class="alert banner" style="background:var(--warn-bg);color:var(--warn)">💾 ${age === null ? 'لسه ما حفظتش أي نسخة احتياطية' : `آخر نسخة احتياطية من ${age} يوم`} — بياناتك متخزنة في المتصفح بس، ولو اتمسح هتضيع.
-      <span style="float:left;display:inline-flex;gap:6px"><button class="btn sm pri bnBackup">احفظ نسخة دلوقتي</button><button class="btn sm ghost bnBkLater">بعدين</button></span></div>`;
-  box.innerHTML = html;
+    chips.push(`<button class="chip warn" data-bk="1">${IC('save')}${age === null ? 'احفظ نسخة احتياطية' : `آخر نسخة احتياطية من ${age} يوم`}</button>`);
+  box.innerHTML = chips.length ? `<div class="chips">${chips.join('')}</div>` : '';
 }
 $('#banners').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const bar = b.closest('.banner'); const s = state.suppliers.find(x => x.id === bar.dataset.sup);
+  const b = e.target.closest('.chip'); if (!b) return;
   state.dismissed ||= {};
-  if (b.classList.contains('bnBackup')) $('#btnBackup').click();
-  if (b.classList.contains('bnBkLater')){ state.dismissed.backup = dayKey(Date.now()); save(); renderBanners(); }
-  if (b.classList.contains('bnLater')){ state.dismissed[s.id] = dayKey(Date.now()); save(); renderBanners(); }
-  if (b.classList.contains('bnGo')){ state.dismissed[s.id] = dayKey(Date.now()); save(); renderBanners(); showTab('short'); }
-  if (b.classList.contains('bnLast')){
-    const last = state.history.find(h => h.supId === s.id);
-    state.dismissed[s.id] = dayKey(Date.now()); save();
-    askReplaceThen(last.lines.map(l => ({name: l.sh, qty: l.qty}))); showTab('short');
+  if (b.dataset.bk){
+    const age = state.lastBackup ? daysSince(state.lastBackup) : null;
+    openModal(`<h3>احفظ نسخة احتياطية</h3><p>${age === null ? 'لسه ما حفظتش أي نسخة احتياطية.' : `آخر نسخة احتياطية من ${age} يوم.`} بياناتك متخزنة في المتصفح بس — لو اتمسح هتضيع.</p>
+      <p class="hint">احفظ النسخة وخليها في مكان أمان: فلاشة، أو درايف، أو ابعتها لنفسك واتساب.</p>
+      <div class="row"><button class="btn pri" id="bkNow">${IC('save')}احفظ نسخة دلوقتي</button><button class="btn" id="bkLater">فكّرني بكرة</button></div>`);
+    $('#bkNow').onclick = () => { closeModal(); $('#btnBackup').click(); };
+    $('#bkLater').onclick = () => { state.dismissed.backup = dayKey(Date.now()); save(); closeModal(); renderBanners(); };
+    return;
   }
+  const s = state.suppliers.find(x => x.id === b.dataset.sup); if (!s) return;
+  const last = state.history.find(h => h.supId === s.id);
+  openModal(`<h3>معاد طلبية ${esc(s.name)}</h3><p>بتطلب منه ${everyLabel(s.every)}${last ? `، وآخر طلبية كانت من ${daysSince(last.date)} يوم (${last.lines.length} صنف بـ ${fmt(last.total)} ج).` : '.'}</p>
+    <div class="row">${last ? `<button class="btn pri" id="dnLast">${IC('repeat')}جهّز آخر طلبية ليه</button>` : ''}<button class="btn" id="dnGo">${IC('list')}افتح النواقص</button><button class="btn ghost" id="dnLater">مش النهارده</button></div>`);
+  const dismiss = () => { state.dismissed[s.id] = dayKey(Date.now()); save(); renderBanners(); };
+  if ($('#dnLast')) $('#dnLast').onclick = () => { dismiss(); closeModal(true); askReplaceThen(last.lines.map(l => ({name: l.sh, qty: l.qty}))); showTab('short'); };
+  $('#dnGo').onclick = () => { dismiss(); closeModal(); showTab('short', true); };
+  $('#dnLater').onclick = () => { dismiss(); closeModal(); };
 });
 
 /* =====================================================
@@ -1795,15 +2072,15 @@ function openSettings(tab){
   const S = state.settings, key = getKey();
   const T = (id, label) => `<button data-st="${id}" class="${settingsTab === id ? 'on' : ''}">${label}</button>`;
   const supRow = s => `<tr data-id="${s.id}">
-      <td><input type="text" class="dName" value="${esc(s.name)}" style="width:150px"></td>
-      <td><input type="tel" class="dPhone" value="${esc(s.phone || '')}" placeholder="01xxxxxxxxx" style="width:130px" dir="ltr"></td>
-      <td><input type="number" class="dMin" min="0" value="${s.minOrder || ''}" placeholder="0" style="width:90px"></td>
-      <td><input type="number" class="dDel" min="0" value="${s.delivery || ''}" placeholder="0" style="width:80px"></td>
-      <td style="text-align:center"><input type="checkbox" class="dFav"${s.fav ? ' checked' : ''}></td>
-      <td><select class="dEvery">${everyOptions(s.every)}</select></td>
-      <td><button class="btn sm ghost dTest" title="افتح الشات للتأكد من الرقم">💬</button></td></tr>`;
-  openModal(`<h3>⚙ الإعدادات</h3>
-    <div class="row filters" id="stTabs" style="margin-bottom:14px">${T('general', 'عام')}${T('gemini', '📷 ربط Gemini')}${T('sups', '👥 بيانات الموردين')}${T('plan', 'توزيع الطلبية')}</div>
+      <td><input type="text" class="dName" aria-label="اسم المورد" value="${esc(s.name)}" style="width:150px"></td>
+      <td><input type="tel" class="dPhone" aria-label="رقم واتساب ${esc(s.name)}" value="${esc(s.phone || '')}" placeholder="01xxxxxxxxx" style="width:130px" dir="ltr"></td>
+      <td><input type="number" class="dMin" aria-label="الحد الأدنى ${esc(s.name)}" min="0" value="${s.minOrder || ''}" placeholder="0" style="width:90px"></td>
+      <td><input type="number" class="dDel" aria-label="التوصيل ${esc(s.name)}" min="0" value="${s.delivery || ''}" placeholder="0" style="width:80px"></td>
+      <td style="text-align:center"><input type="checkbox" class="dFav" aria-label="${esc(s.name)} مورد مفضّل"${s.fav ? ' checked' : ''}></td>
+      <td><select class="dEvery" aria-label="معاد الطلب من ${esc(s.name)}">${everyOptions(s.every)}</select></td>
+      <td><button class="btn sm ghost dTest" title="افتح الشات للتأكد من الرقم" aria-label="جرّب الرقم على واتساب">${IC('chat')}</button></td></tr>`;
+  openModal(`<h3>الإعدادات</h3>
+    <div class="row filters" id="stTabs" style="margin-bottom:14px">${T('general', 'عام')}${T('gemini', 'ربط Gemini')}${T('sups', 'بيانات الموردين')}${T('plan', 'توزيع الطلبية')}</div>
 
     <div data-pane="general">
       <div class="form">
@@ -1821,7 +2098,7 @@ function openSettings(tab){
       <ol style="padding-right:20px;margin:0 0 12px;line-height:2.1">
         <li><a class="btn pri sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">افتح صفحة المفتاح في جوجل ↗</a> وسجّل دخول بحساب جوجل (الجيميل) بتاعك.</li>
         <li>اضغط <b>Create API key</b> (إنشاء مفتاح) — لو أول مرة هيطلب منك توافق على الشروط الأول — وبعدين اضغط <b>Copy</b> (نسخ) جنب المفتاح.<br><span class="hint">لو لقيت مفتاح معمول قبل كده، انسخه على طول.</span></li>
-        <li>ارجع هنا واضغط: <button class="btn pri sm" id="gmPaste">📋 الصق المفتاح واربط</button></li>
+        <li>ارجع هنا واضغط: <button class="btn pri sm" id="gmPaste">${IC('paste')}الصق المفتاح واربط</button></li>
       </ol>
       <div class="form">
         <label>أو الصق المفتاح هنا بإيدك<input type="password" id="stKey" value="${esc(key)}" placeholder="AIza..." autocomplete="off" dir="ltr"></label>
@@ -1832,8 +2109,8 @@ function openSettings(tab){
     </div>
 
     <div data-pane="sups">
-      <p class="hint">بيانات كل مورد في مكان واحد. الرقم بيتربط بزرار «واتساب» في الطلبيات — اضغط 💬 عشان تتأكد إن الرقم صح. ينفع تضيف مورد هنا قبل ما توصلك قائمة أسعاره.</p>
-      <div class="tablewrap" style="max-height:50vh"><table id="dirT"><tr><th>المورد</th><th>واتساب</th><th>حد أدنى (ج)</th><th>توصيل (ج)</th><th>⭐ مفضّل</th><th>🔔 معاد الطلب</th><th></th></tr>
+      <p class="hint">بيانات كل مورد في مكان واحد. الرقم بيتربط بزرار «واتساب» في الطلبيات — اضغط أيقونة الشات عشان تتأكد إن الرقم صح. ينفع تضيف مورد هنا قبل ما توصلك قائمة أسعاره.</p>
+      <div class="tablewrap" style="max-height:50vh"><table id="dirT"><tr><th>المورد</th><th>واتساب</th><th>حد أدنى (ج)</th><th>توصيل (ج)</th><th>مفضّل</th><th>معاد الطلب</th><th></th></tr>
         ${state.suppliers.map(supRow).join('')}</table></div>
       <button class="btn sm" id="dirAdd" style="margin-top:10px">+ مورد جديد</button>
     </div>
@@ -1950,12 +2227,19 @@ $('#btnDemo').onclick = () => {
 /* =====================================================
    التبويبات والرسم
 ===================================================== */
-function showTab(t){
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+function showTab(t, focus){
+  document.querySelectorAll('#tabs [role=tab]').forEach(b => { const on = b.dataset.t === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus({preventScroll: true}); });
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === 's-' + t));
   if (t === 'cmp') renderCmp(); if (t === 'ord') renderOrd(); if (t === 'sup') renderSup(); if (t === 'hist') renderHist();
 }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) showTab(b.dataset.t); });
+$('#tabs').addEventListener('keydown', e => {
+  const tabs = [...document.querySelectorAll('#tabs [role=tab]')], i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  // الاتجاه يمين لشمال: السهم الشمال = التبويب اللي بعده
+  const go = {ArrowLeft: i + 1, ArrowRight: i - 1, Home: 0, End: tabs.length - 1}[e.key];
+  if (go === undefined) return; e.preventDefault();
+  const n = tabs[(go + tabs.length) % tabs.length]; showTab(n.dataset.t, true);
+});
 function updateCounts(){
   $('#cShort').textContent = state.shortages.length ? `(${state.shortages.length})` : '';
   $('#cSup').textContent = state.suppliers.length ? `(${state.suppliers.length})` : '';
@@ -1963,7 +2247,7 @@ function updateCounts(){
 }
 function renderAll(){
   updateCounts(); renderShort(); renderSup(); renderBanners();
-  const on = document.querySelector('#tabs button.on')?.dataset.t;
+  const on = document.querySelector('#tabs [aria-selected=true]')?.dataset.t;
   if (on === 'cmp') renderCmp(); if (on === 'ord') renderOrd();
 }
 renderAll();
